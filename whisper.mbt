@@ -2,6 +2,7 @@
 #derive(FromJson)
 priv struct WhisperWord {
   word : String
+  speaker : String?
   start : Double
   end : Double
 }
@@ -9,6 +10,7 @@ priv struct WhisperWord {
 ///|
 #derive(FromJson)
 priv struct WhisperSegment {
+  speaker : String?
   text : String?
   words : Array[WhisperWord]?
 }
@@ -36,6 +38,8 @@ fn matches_text(expected : String, words : Array[Word], first : Int32) -> Bool {
 /// Round each absolute timestamp independently so long files do not drift.
 fn transcribed_words(
   segments : Array[WhisperSegment],
+  speakers : Array[String?],
+  allow_repair : Bool,
 ) -> Result[Array[Word], String] {
   let words = []
   let mut previous = 0.0
@@ -47,20 +51,28 @@ fn transcribed_words(
       )
     }
     for j, t in tokens {
-      if !(t.start >= 0.0 && t.start < t.end && t.end < 360000.0) {
+      if !(t.start >= 0.0 && t.start <= t.end && t.end < 360000.0) ||
+        (!allow_repair && t.start == t.end) {
         return Err("segments[\{i}].words[\{j}]: invalid seconds")
       }
-      if t.start < previous {
+      if !allow_repair && t.start < previous {
         return Err("segments[\{i}].words[\{j}]: overlap before rounding")
       }
       previous = t.end
       let start_ms = (t.start * 1000.0 + 0.5).to_int()
       let end_ms = (t.end * 1000.0 + 0.5).to_int()
-      if start_ms >= end_ms {
+      if !allow_repair && start_ms >= end_ms {
         return Err(
           "segments[\{i}].words[\{j}]: duration collapses after rounding",
         )
       }
+      speakers.push(
+        if t.speaker is Some(_) {
+          t.speaker
+        } else {
+          segment.speaker
+        },
+      )
       words.push({ text: t.word, start_ms, end_ms, })
     }
     if segment.text is Some(expected) && !matches_text(expected, words, first) {
