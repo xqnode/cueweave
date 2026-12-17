@@ -115,6 +115,7 @@ fn plan(
 pub fn segment(
   words : Array[Word],
   settings~ : Settings = defaults(),
+  terms~ : Array[String] = [],
 ) -> Result[Array[Cue], String] {
   if settings.max_columns < 2 || settings.max_columns > 100 {
     return Err("max_columns must be 2..100")
@@ -125,6 +126,19 @@ pub fn segment(
   let runs = match phrases(words, pause_ms=settings.pause_ms) {
     Ok(r) => r
     Err(e) => return Err(e)
+  }
+  if terms.any(t => t.trim().is_empty() || t.length() > 128) {
+    return Err("terms must be non-blank and at most 128 UTF-16 units")
+  }
+  if !terms.is_empty() {
+    let (packed, index) = group_terms(words, runs, terms)
+    return match segment(packed, settings~) {
+      Err(e) => Err(e)
+      Ok(cues) =>
+        Ok(
+          cues.map(c => { ..c, first: index[c.first], limit: index[c.limit], }),
+        )
+    }
   }
   let m = measure(words)
   let out = []
