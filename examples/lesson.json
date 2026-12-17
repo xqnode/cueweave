@@ -1,0 +1,26 @@
+{
+  "language": "zh",
+  "settings": { "max_columns": 18, "max_ms": 4000, "pause_ms": 650 },
+  "terms": ["FastAPI", "Spring AI"],
+  "media_end_ms": 9000,
+  "segments": [
+    { "words": [
+      { "word": "我们", "start": 0.08, "end": 0.46 },
+      { "word": "先用", "start": 0.48, "end": 0.89 },
+      { "word": " Fast", "start": 0.9, "end": 1.13 },
+      { "word": "API", "start": 1.13, "end": 1.47 },
+      { "word": " 写一个", "start": 1.53, "end": 2.1 },
+      { "word": "接口。", "start": 2.1, "end": 2.52 }
+    ] },
+    { "words": [
+      { "word": "然后", "start": 3.28, "end": 3.8 },
+      { "word": "让", "start": 3.81, "end": 4 },
+      { "word": " Spring", "start": 4.01, "end": 4.5 },
+      { "word": " AI", "start": 4.51, "end": 4.96 },
+      { "word": " 调用", "start": 4.98, "end": 5.5 },
+      { "word": "它。", "start": 5.5, "end": 5.91 },
+      { "word": "注意", "start": 6.8, "end": 7.01 },
+      { "word": "返回值。", "start": 7.01, "end": 7.27 }
+    ] }
+  ]
+}

@@ -1,7 +1,8 @@
 ///|
 #derive(FromJson)
 priv struct Request {
-  words : Array[Word]
+  words : Array[Word]?
+  segments : Array[WhisperSegment]?
   settings : Settings?
   terms : Array[String]?
   hold_ms : Int32?
@@ -24,12 +25,21 @@ pub fn render(source : String) -> String {
   let req : Request = @json.from_json(input) catch {
     e => return failure("Invalid request: \{e}")
   }
-  if req.words.is_empty() {
+  let words = match (req.words, req.segments) {
+    (Some(w), None) => w
+    (None, Some(segments)) =>
+      match transcribed_words(segments) {
+        Ok(w) => w
+        Err(e) => return failure(e)
+      }
+    _ => return failure("Provide exactly one of words or segments")
+  }
+  if words.is_empty() {
     return failure("words must not be empty")
   }
   match
     compose(
-      req.words,
+      words,
       settings=req.settings.unwrap_or(defaults()),
       terms=req.terms.unwrap_or([]),
       hold_ms=req.hold_ms.unwrap_or(350),
