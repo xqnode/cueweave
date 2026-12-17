@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>CueWeave · 字幕工作台</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header><div class="head">
+  <img src="mark.svg" width="34" height="34" alt=""><strong>CueWeave</strong>
+  <span class="sub">字幕工作台</span>
+  <small><i></i> 本机处理，文件不上传</small>
+  <a href="https://github.com/xqnode/cueweave" target="_blank" rel="noopener">GitHub ↗</a>
+</div></header>
+<main>
+<section class="bar">
+  <div><h1 id="title">lesson.json</h1><span id="meta"></span></div>
+  <div class="actions">
+    <button id="reset">载入示例</button>
+    <button id="open" class="solid">＋ 导入 JSON / SRT</button>
+    <input hidden id="input" type="file" accept=".json,.srt">
+  </div>
+</section>
+<div role="alert" id="error" hidden></div>
+<div class="grid">
+<section class="viewer" aria-label="视频预览">
+  <div class="frame" id="frame">
+    <div id="screen">
+      <video playsinline id="video" hidden></video>
+      <div id="captions" dir="auto"></div>
+    </div>
+    <span id="mode">优化后</span>
+    <button id="movie">＋ 本地视频</button>
+    <input hidden id="media" type="file" accept="video/*">
+  </div>
+  <div class="transport">
+    <button id="play" aria-label="播放">▶</button>
+    <output id="clock"></output>
+    <input id="seek" aria-label="预览时间" type="range" min="0" max="9000" step="1" value="900">
+    <output id="duration"></output>
+  </div>
+  <div class="compare">
+    <button id="before"><b>基准</b><span></span></button>
+    <button id="after" aria-pressed="true"><b>优化后</b><span></span></button>
+  </div>
+  <p id="hint"></p>
+</section>
+<aside>
+  <h2>排版设置</h2>
+  <div class="presets"><button id="landscape">▭ &nbsp; 横屏</button><button id="portrait">▯ &nbsp; 竖屏</button></div>
+  <label for="width">每行上限 <output id="columns"></output></label>
+  <input type="range" id="width" min="2" max="100" value="18">
+  <label for="length">单条时长上限 <output id="seconds"></output></label>
+  <input type="range" id="length" min="1" max="60000" value="4000">
+  <label for="terms">保护术语</label>
+  <textarea id="terms" rows="2" placeholder="用逗号或换行分隔" spellcheck="false"></textarea>
+  <label class="toggle"><input type="checkbox" id="repair">修复轻微时间误差（≤ 20 ms）</label>
+  <div id="stats" aria-live="polite"></div>
+  <div class="downloads"><button class="solid" id="srt">↓ &nbsp; SRT</button><button class="solid" id="vtt">↓ &nbsp; VTT</button></div>
+  <button id="report">下载复查报告 JSON</button>
+</aside>
+</div>
+<section class="list">
+  <div class="listhead"><h2>字幕时间轴</h2><button id="filter" aria-pressed="false">只看待复查</button></div>
+  <div id="rows"></div>
+  <button id="more" hidden>加载更多</button>
+</section>
+<footer>MoonBit 引擎 · CueWeave <a href="https://github.com/xqnode/cueweave/blob/main/bench/REPORT.md">查看基准测试 ↗</a></footer>
+</main>
+<script type="module" src="app.mjs"></script>
+</body></html>

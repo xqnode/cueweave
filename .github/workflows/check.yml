@@ -27,3 +27,28 @@ jobs:
           moon package --list
       - name: Run public API example
         run: moon run examples/consumer
+      - name: Build and test local-only studio in Chrome
+        run: |
+          node tools/site.mjs
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright@1.59.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tools/browser.mjs
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _build/site
+  publish-demo:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: cueweave-pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
