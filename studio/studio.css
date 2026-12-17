@@ -64,7 +64,7 @@ textarea{resize:vertical;width:100%;padding:9px 12px}
 #rows em{color:#914415;font-style:normal;font-size:13px;max-width:290px}
 #more{margin-top:12px}
 footer{padding:22px 4px}
-#error{padding:14px 18px;color:#8d320b;background:#ffeddf;border-radius:10px;margin-bottom:14px;overflow-wrap:anywhere}
+#error,#video-error{padding:14px 18px;color:#8d320b;background:#ffeddf;border-radius:10px;margin-bottom:14px;overflow-wrap:anywhere}
 @media(max-width:900px){
 .grid{grid-template-columns:1fr}
 aside{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px}

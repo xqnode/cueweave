@@ -26,19 +26,20 @@ function time(value) {
   return ((h * 60 + m) * 60 + s) * 1000 + ms
 }
 
+const timing = /^(\d{2}:\d{2}:\d{2}[,.]\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2}[,.]\d{3})$/
 export function parseSrt(source) {
   if (!source.trim()) throw Error('Empty SRT')
   return source.trim().replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map((chunk, i) => {
     const lines = chunk.split('\n')
     if (/^\d+$/.test(lines[0].trim())) lines.shift()
-    const pair = lines.shift()?.trim().split(/\s+-->\s+/)
-    if (pair?.length !== 2 || !lines.length || lines.some(l => l.includes(' --> '))) {
+    const pair = timing.exec(lines.shift()?.trim())
+    if (!pair || !lines.length || lines.some(l => timing.test(l.trim()))) {
       throw Error('Invalid SRT block #' + (i + 1))
     }
     const text = lines.map(l => l.trim()).join('\n')
       .replace(/(?<=\p{Script=Han})\n(?=\p{Script=Han})/gu, '')
       .replaceAll('\n', ' ').replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&')
-    return { start_ms: time(pair[0]), end_ms: time(pair[1]), parts: pieces(text) }
+    return { start_ms: time(pair[1]), end_ms: time(pair[2]), parts: pieces(text) }
   })
 }
 

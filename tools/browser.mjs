@@ -53,6 +53,7 @@ async function check(width) {
   assert.equal(await q('width').inputValue(),'18')
   await q('input').setInputFiles({ name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{') })
   await q('error').waitFor()
+  await invalidImport(page,q)
   await q('input').setInputFiles('examples/locked.srt')
   await q('error').waitFor({state:'hidden'})
   await q('portrait').click()
@@ -81,4 +82,20 @@ async function check(width) {
   assert.deepEqual(errors,[])
   console.log('Browser interactions passed at '+width+' px')
   await page.close()
+}
+
+async function invalidImport(page,q) {
+  const words = [{text:'A',start_ms:0,end_ms:1001},{text:'B',start_ms:1000,end_ms:2000}]
+  const upload = obj => q('input').setInputFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))})
+  await upload({words})
+  await page.waitForFunction(()=>document.querySelector('#title').textContent==='new.json')
+  assert.equal(await page.locator('#rows button').count(),0)
+  assert.equal(await q('captions').innerText(),'')
+  assert.ok(await q('srt').isDisabled())
+  await q('repair').check()
+  await q('cue-0').waitFor()
+  assert.equal(await q('captions').innerText(),'AB')
+  await upload({words,strategy:'fixed'})
+  await q('error').waitFor()
+  assert.match(await q('error').innerText(),/optimal/)
 }

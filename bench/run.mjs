@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
-import { render } from '../_build/js/release/build/cueweave.js'
+import { render, checkInput } from '../_build/js/release/build/cueweave.js'
+import { readSource } from '../studio/input.mjs'
 import { score, sourceWords } from './metrics.mjs'
 
 const methods = ['fixed', 'greedy', 'optimal', 'noGlossary']
@@ -47,9 +48,18 @@ if (!files.length) {
   benchmark('seed42',generate(10000),7)
   benchmark('long',generate(50000),3)
 } else {
-  files.forEach((file,i) => benchmark('sample-' + (i+1), {
-    ...JSON.parse(readFileSync(file,'utf8')),
-    settings:{ max_columns:18, max_ms:4000, pause_ms:650 },
-    terms:['FastAPI','LangGraph','Python','API','SQLite'], repair_ms:20,
-  },7))
+  files.forEach((file,i) => {
+    const label = 'sample-' + (i+1)
+    try {
+      const raw = new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file))
+      const data = readSource(raw,file,checkInput)
+      benchmark(label, {...data,
+        settings:{ max_columns:18, max_ms:4000, pause_ms:650 },
+        terms:['FastAPI','LangGraph','Python','API','SQLite'], repair_ms:20,
+      },7)
+    } catch {
+      console.error(label + ' failed input or output validation')
+      process.exitCode = 1
+    }
+  })
 }

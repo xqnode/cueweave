@@ -55,11 +55,14 @@ fn transcribed_words(
         (!allow_repair && t.start == t.end) {
         return Err("segments[\{i}].words[\{j}]: invalid seconds")
       }
-      if !allow_repair && t.start < previous {
+      let start_ms = (t.start * 1000.0 + 0.5).to_int()
+      // A rounded-away overlap cannot be represented in the integer
+      // correction log. Refuse it even when repairs are enabled.
+      if t.start < previous &&
+        (!allow_repair || start_ms >= (previous * 1000.0 + 0.5).to_int()) {
         return Err("segments[\{i}].words[\{j}]: overlap before rounding")
       }
       previous = t.end
-      let start_ms = (t.start * 1000.0 + 0.5).to_int()
       let end_ms = (t.end * 1000.0 + 0.5).to_int()
       if !allow_repair && start_ms >= end_ms {
         return Err(

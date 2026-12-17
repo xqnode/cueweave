@@ -8,7 +8,10 @@ const notify = text => {
   el('error').hidden = !text
   el('error').textContent = text
 }
-const view = player(notify)
+const view = player(text => {
+  el('video-error').hidden = !text
+  el('video-error').textContent = text
+})
 const labels = { short_ms:'过短', long_ms:'过长', wide_line:'超宽', fast_columns_per_second:'阅读过快' }
 let source, name, output, filtered = false, visible = 50, pending, revision = 0
 const controls = ['srt','vtt','report']
@@ -63,19 +66,25 @@ function processSource(reset = false) {
     const result = run(request)
     const baseline = source.blocks ? source.blocks.map(b=>({...b,lines:[b.parts.join('')]}))
       : run({...request,terms:[],strategy:'greedy'}).plan.cues
+    const firstLoad = !output
     output = result
     el('hint').textContent = source.blocks ? '基准为原段单行文本。优化仅改变换行，保留所有时间码。'
       : '点击切换预览。基准使用贪心分段，不使用词表。优化后采用动态规划和当前词表。'
     el('stats').textContent = `${result.plan.cues.length} 条字幕 · ${result.plan.review.length} 项提醒 · ${result.corrections.length} 处时间调整`
-    controls.forEach(id => el(id).disabled = false)
+    for (const id of [...controls,'before','after','filter']) el(id).disabled = false
     notify('')
-    view.set(baseline,result.plan.cues,reset)
+    view.set(baseline,result.plan.cues,reset || firstLoad)
     rows()
   } catch (e) {
-    controls.forEach(id => el(id).disabled = true)
-    view.pause()
+    output = null
+    for (const id of [...controls,'before','after','filter']) el(id).disabled = true
+    el('filter').textContent = '暂无字幕'
+    el('rows').replaceChildren()
+    el('more').hidden = true
+    el('hint').textContent = ''
+    view.set([], [], false)
     el('stats').textContent = '设置未生效'
-    notify('未生成新字幕，预览保留上次结果。' + e.message + '。请检查输入或时间修复开关。')
+    notify('未生成字幕。' + e.message + '。请检查输入或时间修复开关。')
   }
 }
 function settingsText() {
@@ -127,6 +136,7 @@ el('input').onchange = async e => {
     const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
     if (current !== revision) return
     const data = readSource(raw,file.name,checkInput)
+    if (data.strategy != null && data.strategy !== 'optimal') throw Error('网页只支持 optimal 优化导出，其他策略请使用 CLI。')
     if (!data.blocks && !data.words && !data.segments) throw Error('缺少逐词时间戳。')
     if (data.terms != null && (!Array.isArray(data.terms) ||
         data.terms.some(t=>typeof t !== 'string' || !t.trim() || /[，,\n]/.test(t)))) {
