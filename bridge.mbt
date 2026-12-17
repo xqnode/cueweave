@@ -6,6 +6,8 @@ priv struct Request {
   segments : Array[WhisperSegment]?
   settings : Settings?
   terms : Array[String]?
+  strategy : String?
+  break_before : Array[Int32]?
   hold_ms : Int32?
   media_end_ms : Int32?
 }
@@ -46,6 +48,8 @@ pub fn render(source : String) -> String {
       words,
       settings=req.settings.unwrap_or(defaults()),
       terms=req.terms.unwrap_or([]),
+      strategy=req.strategy.unwrap_or("optimal"),
+      break_before=req.break_before.unwrap_or([]),
       hold_ms=req.hold_ms.unwrap_or(350),
       media_end_ms=req.media_end_ms,
     ) {

@@ -116,34 +116,51 @@ pub fn segment(
   words : Array[Word],
   settings~ : Settings = defaults(),
   terms~ : Array[String] = [],
+  break_before~ : Array[Int32] = [],
+  strategy~ : String = "optimal",
 ) -> Result[Array[Cue], String] {
+  if strategy != "optimal" && strategy != "greedy" && strategy != "fixed" {
+    return Err("strategy must be optimal, greedy or fixed")
+  }
   if settings.max_columns < 2 || settings.max_columns > 100 {
     return Err("max_columns must be 2..100")
   }
   if settings.max_ms < 1 || settings.max_ms > 60000 {
     return Err("max_ms must be 1..60000")
   }
-  let runs = match phrases(words, pause_ms=settings.pause_ms) {
+  let runs = match phrases(words, pause_ms=settings.pause_ms, break_before~) {
     Ok(r) => r
     Err(e) => return Err(e)
   }
   if terms.any(t => t.trim().is_empty() || t.length() > 128) {
     return Err("terms must be non-blank and at most 128 UTF-16 units")
   }
-  if !terms.is_empty() {
-    let (packed, index) = group_terms(words, runs, terms)
-    return match segment(packed, settings~) {
-      Err(e) => Err(e)
-      Ok(cues) =>
-        Ok(
-          cues.map(c => { ..c, first: index[c.first], limit: index[c.limit], }),
-        )
-    }
+  let (packed, index) = if terms.is_empty() {
+    (words, Array::makei(words.length() + 1, i => i))
+  } else {
+    group_terms(words, runs, terms)
   }
-  let m = measure(words)
+  let m = measure(packed)
   let out = []
+  let mut first = 0
+  let mut cut = 0
   for run in runs {
-    plan(words, m, run, settings, out)
+    let mut limit = first
+    while index[limit] < run.limit {
+      limit += 1
+    }
+    let span : Span = { first, limit, }
+    if strategy == "optimal" {
+      plan(packed, m, span, settings, out)
+    } else {
+      forward_plan(packed, m, span, settings, out, strategy)
+    }
+    if cut < break_before.length() && run.limit == break_before[cut] {
+      let last = out.length() - 1
+      out[last] = { ..out[last], reason: "speaker", }
+      cut += 1
+    }
+    first = limit
   }
-  Ok(out)
+  Ok(out.map(c => { ..c, first: index[c.first], limit: index[c.limit], }))
 }

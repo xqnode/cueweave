@@ -38,18 +38,31 @@ fn check_word(w : Word, i : Int32, previous_end : Int32) -> String? {
 pub fn phrases(
   words : Array[Word],
   pause_ms~ : Int32 = 650,
+  break_before~ : Array[Int32] = [],
 ) -> Result[Array[Span], String] {
   if pause_ms < 1 {
     return Err("pause_ms must be positive")
   }
   let runs = []
+  let mut cut = 0
+  for i, at in break_before {
+    if at <= 0 || at >= words.length() || (i > 0 && at <= break_before[i - 1]) {
+      return Err(
+        "break_before requires ascending, unique interior word indexes",
+      )
+    }
+  }
   let mut first = 0
   let mut previous_end = 0
   for i, word in words {
     if check_word(word, i, previous_end) is Some(message) {
       return Err(message)
     }
-    if i > 0 && word.start_ms - previous_end >= pause_ms {
+    let forced = cut < break_before.length() && break_before[cut] == i
+    if forced {
+      cut += 1
+    }
+    if i > 0 && (forced || word.start_ms - previous_end >= pause_ms) {
       runs.push({ first, limit: i, })
       first = i
     }

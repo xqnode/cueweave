@@ -24,14 +24,26 @@ pub fn compose(
   terms~ : Array[String] = [],
   hold_ms~ : Int32 = 350,
   media_end_ms~ : Int32? = None,
+  strategy~ : String = "optimal",
+  break_before~ : Array[Int32] = [],
 ) -> Result[Plan, String] {
   if hold_ms < 0 || hold_ms > 60000 {
     return Err("hold_ms must be 0..60000")
   }
-  let cues = match segment(words, settings~, terms~) {
+  let cues = match segment(words, settings~, terms~, strategy~, break_before~) {
     Err(e) => return Err(e)
     Ok(c) => c
   }
+  audit(cues, settings, hold_ms, media_end_ms)
+}
+
+///|
+fn audit(
+  cues : Array[Cue],
+  settings : Settings,
+  hold_ms : Int32,
+  media_end_ms : Int32?,
+) -> Result[Plan, String] {
   let last = if cues.is_empty() { 0 } else { cues[cues.length() - 1].end_ms }
   let end = media_end_ms.unwrap_or(last)
   if end < last || end > 359999999 {
