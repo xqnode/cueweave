@@ -6,7 +6,7 @@ fn group_terms(
   runs : Array[Span],
   terms : Array[String],
 ) -> (Array[Word], Array[Int32]) {
-  let known : Map[String, Bool] = {}
+  let known : Map[String, Bool] = Map([])
   let mut longest = 0
   for term in terms {
     let key = term.trim().to_owned()
