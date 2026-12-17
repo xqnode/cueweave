@@ -1,6 +1,7 @@
 ///|
 #derive(FromJson)
 priv struct Request {
+  text : String?
   words : Array[Word]?
   segments : Array[WhisperSegment]?
   settings : Settings?
@@ -36,6 +37,9 @@ pub fn render(source : String) -> String {
   }
   if words.is_empty() {
     return failure("words must not be empty")
+  }
+  if req.text is Some(expected) && !matches_text(expected, words, 0) {
+    return failure("transcript text does not match timed words")
   }
   match
     compose(

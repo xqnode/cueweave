@@ -9,7 +9,27 @@ priv struct WhisperWord {
 ///|
 #derive(FromJson)
 priv struct WhisperSegment {
+  text : String?
   words : Array[WhisperWord]?
+}
+
+///|
+fn matches_text(expected : String, words : Array[Word], first : Int32) -> Bool {
+  let original = StringBuilder()
+  let timed = StringBuilder()
+  for c in expected {
+    if !c.is_whitespace() {
+      original.write_char(c)
+    }
+  }
+  for i in first..<words.length() {
+    for c in words[i].text {
+      if !c.is_whitespace() {
+        timed.write_char(c)
+      }
+    }
+  }
+  original.to_string() == timed.to_string()
 }
 
 ///|
@@ -18,7 +38,9 @@ fn transcribed_words(
   segments : Array[WhisperSegment],
 ) -> Result[Array[Word], String] {
   let words = []
+  let mut previous = 0.0
   for i, segment in segments {
+    let first = words.length()
     guard segment.words is Some(tokens) && !tokens.is_empty() else {
       return Err(
         "segments[\{i}]: missing timed words. Enable word_timestamps in Whisper.",
@@ -28,6 +50,10 @@ fn transcribed_words(
       if !(t.start >= 0.0 && t.start < t.end && t.end < 360000.0) {
         return Err("segments[\{i}].words[\{j}]: invalid seconds")
       }
+      if t.start < previous {
+        return Err("segments[\{i}].words[\{j}]: overlap before rounding")
+      }
+      previous = t.end
       let start_ms = (t.start * 1000.0 + 0.5).to_int()
       let end_ms = (t.end * 1000.0 + 0.5).to_int()
       if start_ms >= end_ms {
@@ -36,6 +62,9 @@ fn transcribed_words(
         )
       }
       words.push({ text: t.word, start_ms, end_ms, })
+    }
+    if segment.text is Some(expected) && !matches_text(expected, words, first) {
+      return Err("segments[\{i}].text does not match timed words")
     }
   }
   Ok(words)

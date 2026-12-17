@@ -1,6 +1,6 @@
 ///|
-/// Longest exact match at token boundaries, ignoring whitespace around
-/// the phrase only. Never join across a pause. Keep original word offsets.
+/// Prefer the longest match, including tokens with attached punctuation.
+/// Never join across a pause. Keep original spelling and word offsets.
 fn group_terms(
   words : Array[Word],
   runs : Array[Span],
@@ -22,12 +22,19 @@ fn group_terms(
     while i < run.limit {
       let mut end = i + 1
       let mut s = words[i].text.trim_start().to_owned()
+      let prefix = s.length() - s.trim_start(chars="（《【“‘([").length()
       for j in (i + 1)..<run.limit {
-        if s.length() >= longest {
+        if s.length() - prefix >= longest {
           break
         }
         s = s + words[j].text
-        if known.contains(s.trim_end().to_owned()) {
+        let raw = s.trim_end().to_owned()
+        let bare = raw
+          .trim_start(chars="（《【“‘([")
+          .to_owned()
+          .trim_end(chars="。！？、，；：）》】”’.,;:!?)]")
+          .to_owned()
+        if known.contains(raw) || known.contains(bare) {
           end = j + 1
         }
       }
