@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "moon build --target js --release"
+    "build": "moon build --target js --release",
+    "test": "moon fmt --check && moon check && moon test && moon test --target js && npm run build && node --test tests/*.test.mjs"
   }
 }
