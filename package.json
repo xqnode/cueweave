@@ -1,0 +1,8 @@
+{
+  "name": "cueweave",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "moon build --target js --release"
+  }
+}

@@ -1,0 +1,48 @@
+///|
+#derive(FromJson)
+priv struct Request {
+  words : Array[Word]
+  settings : Settings?
+  terms : Array[String]?
+  hold_ms : Int32?
+  media_end_ms : Int32?
+}
+
+///|
+fn failure(message : String) -> String {
+  let obj : Json = { "error": @json.to_json(message) }
+  obj.stringify()
+}
+
+///|
+/// Single JSON boundary for JavaScript hosts. Performs no filesystem I/O.
+#export_name("render")
+pub fn render(source : String) -> String {
+  let input = @json.parse(source, reject_duplicate_keys=true) catch {
+    e => return failure("Invalid JSON: \{e}")
+  }
+  let req : Request = @json.from_json(input) catch {
+    e => return failure("Invalid request: \{e}")
+  }
+  if req.words.is_empty() {
+    return failure("words must not be empty")
+  }
+  match
+    compose(
+      req.words,
+      settings=req.settings.unwrap_or(defaults()),
+      terms=req.terms.unwrap_or([]),
+      hold_ms=req.hold_ms.unwrap_or(350),
+      media_end_ms=req.media_end_ms,
+    ) {
+    Err(e) => failure(e)
+    Ok(plan) => {
+      let response : Json = {
+        "plan": @json.to_json(plan),
+        "srt": @json.to_json(plan.srt()),
+        "vtt": @json.to_json(plan.vtt()),
+      }
+      response.stringify()
+    }
+  }
+}
