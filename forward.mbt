@@ -33,6 +33,11 @@ fn forward_plan(
       }
       j += 1
     }
+    // Give the count-based baseline the same two-line layout engine.
+    // If no split fits, keep its fixed cue and report the overflow.
+    if strategy == "fixed" {
+      split = m.wrap(i, j, cfg.max_columns).unwrap_or(j)
+    }
     let lines = [line(words, i, split)]
     if split < j {
       lines.push(line(words, split, j))

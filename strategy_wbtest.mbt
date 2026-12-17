@@ -29,5 +29,5 @@ test "baseline cuts are explicit and observably different" {
   assert_eq(segment(w, settings=cfg).unwrap()[0].limit, 3)
   let c = compose(w, settings={ ..cfg, max_columns: 6, }, strategy="fixed").unwrap()
   assert_eq(c.cues[0].limit, 3)
-  assert_eq(c.review[0].code, "wide_line")
+  assert_true(c.cues[0].lines == ["先登录", "账号。"])
 }
