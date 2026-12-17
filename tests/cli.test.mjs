@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-function fixture(t) {
+function fixture(t, filename = 'input.json') {
   const dir = mkdtempSync(join(tmpdir(), 'cueweave-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const dest = join(dir, '字幕')
-  const input = join(dir, 'input.json')
+  const input = join(dir, filename)
   const run = (...args) => spawnSync(process.execPath, [
     fileURLToPath(new URL('../cli.mjs', import.meta.url)), input, dest, ...args,
   ], { cwd: dir, encoding: 'utf8' })
@@ -55,4 +55,28 @@ test('hours beyond 24 do not wrap in the checklist', t => {
   writeFileSync(input, '{"words":[{"text":"hello","start_ms":90000000,"end_ms":90000040}]}')
   assert.equal(run().status, 0)
   assert.match(read('review.txt'), /25:00:00.000 → 25:00:00.040/)
+})
+
+test('portrait SRT stays on the source clock and rejects ambiguous edits', t => {
+  const { input, run, read, dest } = fixture(t, 'input.srt')
+  const raw = readFileSync(new URL('../examples/locked.srt', import.meta.url), 'utf8')
+  for (const bad of [raw.replace('03,050', '02,000'), raw.replace('00,200', '60,000'), raw.replace(/\n\n/, '\n')]) {
+    writeFileSync(input, bad)
+    assert.equal(run().status, 1)
+    assert.equal(existsSync(dest), false)
+  }
+  writeFileSync(input, raw.replaceAll('\n', '\r\n'))
+  assert.equal(run('--portrait').status, 0)
+  assert.match(read('captions.srt'), /03,050 --> 00:00:05,700\n用 Spring AI\n调用这个接口。/)
+})
+
+test('timing repair requires opt-in and produces before/after evidence', t => {
+  const { input, run, read } = fixture(t)
+  writeFileSync(input, JSON.stringify({words:[
+    {text:'甲',start_ms:0,end_ms:1010},{text:'乙',start_ms:1000,end_ms:2000},
+  ]}))
+  assert.equal(run().status, 1)
+  assert.equal(run('--repair','--strict').status, 2)
+  const { corrections: [change] } = JSON.parse(read('plan.json'))
+  assert.deepEqual([change.index,change.before.end_ms,change.after.end_ms],[0,1010,1000])
 })

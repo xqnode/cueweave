@@ -10,6 +10,7 @@ priv struct InputWord {
 ///|
 #derive(FromJson)
 priv struct Request {
+  blocks : Array[Block]?
   repair_ms : Int32?
   text : String?
   words : Array[InputWord]?
@@ -29,6 +30,16 @@ fn failure(message : String) -> String {
 }
 
 ///|
+/// Reject duplicate keys before a host merges settings into the request.
+#export_name("checkInput")
+pub fn check_input(source : String) -> String {
+  let _ = @json.parse(source, reject_duplicate_keys=true) catch {
+    e => return "Invalid JSON: \{e}"
+  }
+  ""
+}
+
+///|
 /// Single JSON boundary for JavaScript hosts. Performs no filesystem I/O.
 #export_name("render")
 pub fn render(source : String) -> String {
@@ -37,6 +48,26 @@ pub fn render(source : String) -> String {
   }
   let req : Request = @json.from_json(input) catch {
     e => return failure("Invalid request: \{e}")
+  }
+  if req.blocks is Some(blocks) {
+    if req.words is Some(_) ||
+      req.segments is Some(_) ||
+      req.strategy is Some(_) ||
+      req.repair_ms.unwrap_or(0) != 0 ||
+      req.break_before is Some(_) ||
+      req.hold_ms is Some(_) ||
+      req.media_end_ms is Some(_) ||
+      req.text is Some(_) {
+      return failure("Locked blocks accept only settings and terms")
+    }
+    return response(
+      reflow(
+        blocks,
+        settings=req.settings.unwrap_or(defaults()),
+        terms=req.terms.unwrap_or([]),
+      ),
+      [],
+    )
   }
   let speakers = []
   let tolerance = req.repair_ms.unwrap_or(0)
@@ -82,7 +113,7 @@ pub fn render(source : String) -> String {
   if req.text is Some(expected) && !matches_text(expected, words, 0) {
     return failure("transcript text does not match timed words")
   }
-  match
+  response(
     compose(
       words,
       settings=req.settings.unwrap_or(defaults()),
@@ -91,7 +122,17 @@ pub fn render(source : String) -> String {
       break_before=cuts,
       hold_ms=req.hold_ms.unwrap_or(350),
       media_end_ms=req.media_end_ms,
-    ) {
+    ),
+    changes,
+  )
+}
+
+///|
+fn response(
+  result : Result[Plan, String],
+  changes : Array[Correction],
+) -> String {
+  match result {
     Err(e) => failure(e)
     Ok(plan) => {
       let response : Json = {
