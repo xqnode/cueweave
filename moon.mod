@@ -1,6 +1,6 @@
 name = "xqnode/cueweave"
 
-version = "0.1.0"
+version = "0.2.0"
 
 description = "Offline subtitle segmentation from timed words with inspectable break decisions."
 
