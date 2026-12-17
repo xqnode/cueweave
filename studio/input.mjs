@@ -49,6 +49,18 @@ export function readSource(source, name, checkInput) {
   if (problem) throw Error(problem)
   const data = JSON.parse(source)
   if (!data || Array.isArray(data) || typeof data !== 'object') throw Error('Expected a JSON object')
+  // Validate before a CLI preset or a browser control replaces these fields.
+  if (data.settings !== undefined) {
+    for (const [key,min,max] of [['max_columns',2,100],['max_ms',1,60000],['pause_ms',1,2147483647]]) {
+      const value = data.settings?.[key]
+      if (!Number.isInteger(value) || value < min || value > max) {
+        throw Error('settings.' + key + ' must be an integer in ' + min + '..' + max)
+      }
+    }
+  }
+  if (data.repair_ms !== undefined && (!Number.isInteger(data.repair_ms) || data.repair_ms < 0 || data.repair_ms > 100)) {
+    throw Error('repair_ms must be an integer in 0..100')
+  }
   return data
 }
 

@@ -21,3 +21,19 @@ test "do not bridge silence, drop long words or accept invalid constraints" {
   assert_true(segment([], settings={ ..defaults(), max_columns: 0, }) is Err(_))
   assert_true(segment([]) == Ok([]))
 }
+
+///|
+test "density excludes whitespace trimmed at the line break" {
+  let settings = { max_columns: 10, max_ms: 1000, pause_ms: 650, }
+  for gap in ["", " ", "  "] {
+    let words : Array[Word] = [
+      { text: "abcdefghij", start_ms: 0, end_ms: 500, },
+      { text: gap + "klmnopqrs,", start_ms: 500, end_ms: 1000, },
+      { text: "一二三四五", start_ms: 1000, end_ms: 1500, },
+    ]
+    let first = segment(words, settings~).unwrap()[0]
+    assert_eq(first.limit, 2)
+    assert_eq(first.reason, "clause")
+    assert_true(first.lines == ["abcdefghij", "klmnopqrs,"])
+  }
+}

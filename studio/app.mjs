@@ -15,6 +15,17 @@ const view = player(text => {
 const labels = { short_ms:'过短', long_ms:'过长', wide_line:'超宽', fast_columns_per_second:'阅读过快' }
 let source, name, output, filtered = false, visible = 50, pending, revision = 0
 const controls = ['srt','vtt','report']
+const settingsControls = ['width','length','repair','terms',...Object.keys(profiles)]
+function clearResult(status) {
+  output = null
+  for (const id of [...controls,'before','after','filter']) el(id).disabled = true
+  el('filter').textContent = '暂无字幕'
+  el('rows').replaceChildren()
+  el('more').hidden = true
+  el('hint').textContent = ''
+  view.set([], [], false)
+  el('stats').textContent = status
+}
 function run(data) {
   const result = JSON.parse(render(JSON.stringify(data)))
   if (result.error) throw Error(result.error)
@@ -76,14 +87,7 @@ function processSource(reset = false) {
     view.set(baseline,result.plan.cues,reset || firstLoad)
     rows()
   } catch (e) {
-    output = null
-    for (const id of [...controls,'before','after','filter']) el(id).disabled = true
-    el('filter').textContent = '暂无字幕'
-    el('rows').replaceChildren()
-    el('more').hidden = true
-    el('hint').textContent = ''
-    view.set([], [], false)
-    el('stats').textContent = '设置未生效'
+    clearResult('设置未生效')
     notify('未生成字幕。' + e.message + '。请检查输入或时间修复开关。')
   }
 }
@@ -101,6 +105,7 @@ function load(data, file) {
   for (const id in profiles) el(id).setAttribute('aria-pressed',id==='landscape')
   el('title').textContent = name
   el('meta').textContent = data.blocks ? 'SRT · 时间锁定' : '逐词时间戳'
+  for (const id of settingsControls) el(id).disabled = false
   el('width').value = data.settings?.max_columns ?? 32
   el('length').value = data.settings?.max_ms ?? 5000
   el('repair').disabled = !!data.blocks
@@ -111,6 +116,7 @@ function load(data, file) {
   processSource(true)
 }
 function update() {
+  if (!source) return
   controls.forEach(id => el(id).disabled = true)
   settingsText()
   clearTimeout(pending)
@@ -131,24 +137,30 @@ el('input').onchange = async e => {
   if (!file) return
   const current = ++revision
   e.target.value = ''
+  clearTimeout(pending)
+  source = null
+  clearResult('正在读取文件…')
+  notify('')
+  el('title').textContent = file.name
+  el('meta').textContent = ''
+  el('terms').value = ''
+  for (const id of settingsControls) el(id).disabled = true
   try {
     if (file.size > 8*1024*1024) throw Error('请在命令行处理超过 8 MiB 的文件。')
     const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
     if (current !== revision) return
     const data = readSource(raw,file.name,checkInput)
-    if (data.strategy != null && data.strategy !== 'optimal') throw Error('网页只支持 optimal 优化导出，其他策略请使用 CLI。')
+    if (data.strategy !== undefined && data.strategy !== 'optimal') throw Error('网页只支持 optimal 优化导出，其他策略请使用 CLI。')
     if (!data.blocks && !data.words && !data.segments) throw Error('缺少逐词时间戳。')
-    if (data.terms != null && (!Array.isArray(data.terms) ||
+    if (data.terms !== undefined && (!Array.isArray(data.terms) ||
         data.terms.some(t=>typeof t !== 'string' || !t.trim() || /[，,\n]/.test(t)))) {
       throw Error('网页词表仅支持不含逗号和换行的非空字符串。')
     }
-    if (data.repair_ms != null && (!Number.isInteger(data.repair_ms) || data.repair_ms<0 || data.repair_ms>100)) throw Error('repair_ms 应为 0–100 的整数。')
-    for (const [k, min, max] of [['max_columns',2,100],['max_ms',1,60000],['pause_ms',1,2147483647]]) {
-      if (data.settings && (!Number.isInteger(data.settings[k]) || data.settings[k]<min || data.settings[k]>max)) throw Error('请检查 settings.' + k)
-    }
     load(data,file.name)
   } catch (err) {
-    if (current === revision) notify('未导入文件。' + err.message)
+    if (current !== revision) return
+    el('stats').textContent = '未导入文件'
+    notify('未导入文件。' + err.message)
   }
 }
 el('reset').onclick = () => { ++revision; view.removeVideo(); load(lesson, 'lesson.json') }

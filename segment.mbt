@@ -74,11 +74,9 @@ fn plan(
       guard m.wrap(i, j, cfg.max_columns) is Some(k) else { break }
       let (boundary, _) = boundary_cost(words, m, j, run.limit)
       let flash = (900 - duration).max(0) / 5
-      let density = if m.width(i, j) > 200 || m.width(i, j) * 50 > duration {
-        50
-      } else {
-        0
-      }
+      // Each rendered line trims its own outer whitespace.
+      let visible = m.width(i, k) + (if k < j { m.width(k, j) } else { 0 })
+      let density = if visible > duration / 50 { 50 } else { 0 }
       let two = if k < j { 12 } else { 0 }
       let cost = (36 + boundary + flash + density + two).to_int64() +
         costs[j - run.first]

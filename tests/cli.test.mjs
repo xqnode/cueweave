@@ -80,3 +80,22 @@ test('timing repair requires opt-in and produces before/after evidence', t => {
   const { corrections: [change] } = JSON.parse(read('plan.json'))
   assert.deepEqual([change.index,change.before.end_ms,change.after.end_ms],[0,1010,1000])
 })
+
+test('presets never hide malformed settings or repair tolerances', t => {
+  const {input, dest, run, read} = fixture(t)
+  const words = [{text:'1234567890',start_ms:0,end_ms:900}]
+  const valid = {max_columns:4,max_ms:800,pause_ms:650}
+  for (const settings of ['bad', null, false, {max_columns:4}, {...valid,max_columns:1}]) {
+    writeFileSync(input,JSON.stringify({words,settings}))
+    for (const preset of ['--portrait','--landscape']) {
+      assert.equal(run(preset).status,1)
+      assert.ok(!existsSync(dest))
+    }
+  }
+  writeFileSync(input,JSON.stringify({words,repair_ms:101}))
+  assert.equal(run('--repair').status,1)
+  assert.ok(!existsSync(dest))
+  writeFileSync(input,JSON.stringify({words,settings:valid}))
+  assert.equal(run('--portrait').status,0)
+  assert.deepEqual(JSON.parse(read('plan.json')).review.map(r=>r.code),['long_ms'])
+})

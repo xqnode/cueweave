@@ -25,6 +25,8 @@ test "protect terms next to punctuation and preserve meaningful symbols" {
       ("FastAPI", [" Fast", "API。"]),
       (".NET", ["（.N", "ET）"]),
       ("C++", ["C", "+", "+!"]),
+      ("call()", ["call", "()。"]),
+      ("arr[]", ["（arr", "[]）"]),
     ] {
     let (term, parts) = pair
     let cues = segment(
@@ -35,4 +37,24 @@ test "protect terms next to punctuation and preserve meaningful symbols" {
     assert_eq(cues.length(), 1)
     assert_true(cues[0].lines == [parts.join("").trim().to_owned()])
   }
+}
+
+///|
+test "a term with meaningful punctuation must still match literally" {
+  let cues = segment(
+    timed(["ca", "ll。"]),
+    settings={ ..defaults(), max_columns: 2, },
+    terms=["call()"],
+  ).unwrap()
+  assert_eq(cues.length(), 2)
+}
+
+///|
+test "repair rejects reversed seconds across segments even when starts round equal" {
+  let reversed =
+    #|{"repair_ms":20,"segments":[{"words":[{"word":"a","start":1.0004,"end":1.010}]},{"words":[{"word":"b","start":1.0003,"end":2}]}]}
+  let tied =
+    #|{"repair_ms":20,"segments":[{"words":[{"word":"a","start":1.0004,"end":1.010}]},{"words":[{"word":"b","start":1.0004,"end":2}]}]}
+  assert_true(render(reversed).contains("reversed"))
+  assert_true(@json.parse(render(tied)) is { "plan": _, .. })
 }

@@ -30,3 +30,16 @@ test('benchmark rejects ambiguous private input without echoing fragments', t =>
     assert.doesNotMatch(result.stderr + result.stdout,/private-sample/)
   }
 })
+
+test('benchmark fixes holds at 350 ms for every submitted sample', t => {
+  const dir = mkdtempSync(join(tmpdir(),'cueweave-bench-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const f = join(dir,'test.json')
+  const words = [{text:'A',start_ms:0,end_ms:600},{text:'B',start_ms:1500,end_ms:2400}]
+  for (const hold_ms of [0,350]) {
+    writeFileSync(f,JSON.stringify({words,hold_ms}))
+    const result = spawnSync(process.execPath,['bench/run.mjs',f],{encoding:'utf8'})
+    assert.equal(result.status,0,result.stderr)
+    for (const method of Object.values(JSON.parse(result.stdout).results)) assert.equal(method.short,0)
+  }
+})

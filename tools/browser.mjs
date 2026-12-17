@@ -51,8 +51,24 @@ async function check(width) {
   await page.waitForFunction(()=>document.querySelector('#captions').innerText.includes('Spring\nAI'))
   await q('portrait').click()
   assert.equal(await q('width').inputValue(),'18')
+  await page.waitForFunction(()=>!document.querySelector('#srt').disabled)
   await q('input').setInputFiles({ name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{') })
   await q('error').waitFor()
+  await checkEmpty(page,q)
+  await q('reset').click()
+  await q('cue-2').waitFor()
+  // Reject an upload synchronously while a settings update is queued.
+  await page.evaluate(() => {
+    document.querySelector('#width').dispatchEvent(new Event('input'))
+    const files = new DataTransfer()
+    files.items.add(new File([new Uint8Array(8*1024*1024+1)], 'large.json'))
+    const input = document.querySelector('#input')
+    input.files = files.files
+    input.dispatchEvent(new Event('change'))
+  })
+  await page.waitForTimeout(200)
+  assert.match(await q('error').innerText(),/8 MiB/)
+  await checkEmpty(page,q)
   await invalidImport(page,q)
   await q('input').setInputFiles('examples/locked.srt')
   await q('error').waitFor({state:'hidden'})
@@ -74,8 +90,9 @@ async function check(width) {
     await q('movie').click()
     assert.ok(await q('video').isHidden())
   }
+  const start = Number(await q('seek').inputValue())
   await q('play').click()
-  await page.waitForFunction(()=>+document.querySelector('#seek').value>1300)
+  await page.waitForFunction(from=>+document.querySelector('#seek').value > from+200,start)
   await q('play').click()
   await page.reload()
   await q('cue-2').waitFor()
@@ -84,18 +101,27 @@ async function check(width) {
   await page.close()
 }
 
+async function checkEmpty(page,q) {
+  for (const id of ['srt','vtt','report','before','after','filter']) assert.ok(await q(id).isDisabled(),id)
+  assert.equal(await page.locator('#rows button').count(),0)
+  assert.equal(await q('captions').innerText(),'')
+}
+
 async function invalidImport(page,q) {
   const words = [{text:'A',start_ms:0,end_ms:1001},{text:'B',start_ms:1000,end_ms:2000}]
   const upload = obj => q('input').setInputFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))})
   await upload({words})
-  await page.waitForFunction(()=>document.querySelector('#title').textContent==='new.json')
-  assert.equal(await page.locator('#rows button').count(),0)
-  assert.equal(await q('captions').innerText(),'')
-  assert.ok(await q('srt').isDisabled())
+  await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('overlap'))
+  assert.equal(await q('title').innerText(),'new.json')
+  await checkEmpty(page,q)
   await q('repair').check()
   await q('cue-0').waitFor()
   assert.equal(await q('captions').innerText(),'AB')
   await upload({words,strategy:'fixed'})
   await q('error').waitFor()
   assert.match(await q('error').innerText(),/optimal/)
+  await checkEmpty(page,q)
+  await upload({words,settings:false})
+  await page.waitForFunction(()=>document.querySelector('#error').textContent.includes('settings'))
+  await checkEmpty(page,q)
 }

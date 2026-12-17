@@ -55,7 +55,7 @@ if (!files.length) {
       const data = readSource(raw,file,checkInput)
       benchmark(label, {...data,
         settings:{ max_columns:18, max_ms:4000, pause_ms:650 },
-        terms:['FastAPI','LangGraph','Python','API','SQLite'], repair_ms:20,
+        terms:['FastAPI','LangGraph','Python','API','SQLite'], repair_ms:20, hold_ms:350,
       },7)
     } catch {
       console.error(label + ' failed input or output validation')
