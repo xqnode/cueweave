@@ -75,4 +75,6 @@ npm test
 
 直接在 MoonBit 调用 `compose` 可获得字幕及复查项，再调用 `plan.srt()` 或 `plan.vtt()`。JS 模块导出 `render(source)`，传入 JSON 字符串，返回包含 plan、srt、vtt 或 error 的 JSON 字符串。
 
-当前为 Codex 辅助实现和测试的本地原型，模块名 `local/cueweave` 为占位名称。
+## 许可与开发说明
+
+MoonBit 模块名为 `xqnode/cueweave`。请从本仓库源码构建。项目采用 [MIT 许可证](LICENSE)，实现和测试使用了 Codex 辅助。

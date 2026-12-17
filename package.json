@@ -1,5 +1,6 @@
 {
   "name": "cueweave",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
