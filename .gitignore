@@ -4,5 +4,6 @@
 /output/
 *.tmp
 *.mbti
+bisect.coverage
 .DS_Store
 node_modules/

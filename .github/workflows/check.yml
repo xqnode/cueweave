@@ -22,8 +22,10 @@ jobs:
       - run: npm test
       - name: Coverage and package contents
         run: |
+          set -eo pipefail
           moon test --enable-coverage
-          moon coverage report -f summary | tee -a "$GITHUB_STEP_SUMMARY"
+          moon coverage report -f summary | tee "$RUNNER_TEMP/coverage" >> "$GITHUB_STEP_SUMMARY"
+          awk -F '[ /]+' '/^Total:/ { ok=($3>0 && $2/$3>=0.85) } END { exit !ok }' "$RUNNER_TEMP/coverage"
           moon package --list
       - name: Run public API example
         run: moon run examples/consumer
